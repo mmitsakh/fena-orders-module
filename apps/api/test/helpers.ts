@@ -4,6 +4,10 @@ import { InMemoryDb, InMemoryStore } from '../src/domain/infra/in-memory-store';
 import type { DomainConfig } from '../src/domain/config';
 import type { CouponRec } from '../src/domain/types';
 import { DomainError } from '../src/domain/errors';
+import { RecordingMailer } from '../src/domain/infra/mailers';
+import { MockPaymentProvider } from '../src/domain/infra/mock-payment-provider';
+import { handleJob } from '../src/domain/job-handlers';
+import type { JobPublisher } from '../src/domain/ports';
 
 export class FakeClock {
   constructor(public current: Date) {}
@@ -18,6 +22,12 @@ export const testConfig: DomainConfig = {
   authTokenSecret: 'test-secret',
   emailMaxAttempts: 3,
   emailBackoffMs: 30_000,
+  smtpHost: 'localhost',
+  smtpPort: 1025,
+  mailFrom: 'Test <test@example.com>',
+  emailFailureMode: 'none',
+  emailFailCount: 0,
+  paymentLatencyMs: 0,
 };
 
 export function loadCoupons(): CouponRec[] {
@@ -45,8 +55,10 @@ export function makeWorld(overrides: { maxCouponsPerOrder?: number } = {}) {
     clock.now,
   );
   const store = new InMemoryStore(db);
-  const domain = new Domain({ store, clock, config: testConfig });
-  return { clock, db, store, domain };
+  const mailer = new RecordingMailer();
+  const provider = new MockPaymentProvider();
+  const domain = new Domain({ store, clock, config: testConfig, paymentProvider: provider, mailer });
+  return { clock, db, store, domain, mailer, provider };
 }
 
 export type World = ReturnType<typeof makeWorld>;
@@ -77,4 +89,33 @@ export function checkoutReq(basketId: string, extra: Partial<{ couponCodes: stri
 export async function expectDomainError(p: Promise<unknown>, code: string) {
   await expect(p).rejects.toBeInstanceOf(DomainError);
   await p.catch((e: DomainError) => expect(e.code).toBe(code));
+}
+
+/** In-memory stand-in for BullMQ: records published jobs; run them on demand. */
+export class FakeQueue implements JobPublisher {
+  jobs: { id: string; type: string; payload: Record<string, unknown>; delayMs: number }[] = [];
+  async publish(job: { id: string; type: string; payload: Record<string, unknown>; delayMs: number }) {
+    if (this.jobs.some((j) => j.id === job.id)) return; // jobId dedupe, like BullMQ
+    this.jobs.push(job);
+  }
+  take(type: string) {
+    const picked = this.jobs.filter((j) => j.type === type);
+    this.jobs = this.jobs.filter((j) => j.type !== type);
+    return picked;
+  }
+}
+
+/** Relays the outbox and runs every queued job of the given type once (no retries). */
+export async function runJobs(w: World, queue: FakeQueue, type: string) {
+  await w.domain.maintenance.relayOutbox(queue);
+  const results: unknown[] = [];
+  for (const j of queue.take(type)) results.push(await handleJob(w.domain, j.type, j.payload).catch((e) => e));
+  return results;
+}
+
+/** Places an order for Ann (GB, GBP) and returns its id. */
+export async function placeOrder(w: World, items: Record<string, number> = { sofa: 1 }, extra: Parameters<typeof checkoutReq>[1] = {}) {
+  const basketId = await basketFor(w, 'cust-ann', items);
+  const order = await w.domain.checkout.placeOrder('cust-ann', checkoutReq(basketId, extra));
+  return order;
 }

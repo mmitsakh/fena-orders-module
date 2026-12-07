@@ -2,6 +2,8 @@ import { Global, Injectable, Module, OnModuleDestroy, OnModuleInit } from '@nest
 import { PrismaClient } from '@prisma/client';
 import { configFromEnv } from './config';
 import { Domain } from './domain';
+import { FailureInjectingMailer, SmtpMailer } from './infra/mailers';
+import { MockPaymentProvider } from './infra/mock-payment-provider';
 import { PrismaStore } from './infra/prisma-store';
 import { systemClock } from './ports';
 
@@ -23,8 +25,17 @@ export class PrismaService extends PrismaClient implements OnModuleInit, OnModul
     {
       provide: Domain,
       inject: [PrismaService],
-      useFactory: (prisma: PrismaService) =>
-        new Domain({ store: new PrismaStore(prisma), clock: systemClock, config: configFromEnv() }),
+      useFactory: (prisma: PrismaService) => {
+        const config = configFromEnv();
+        const smtp = new SmtpMailer(config.mailFrom, { host: config.smtpHost, port: config.smtpPort });
+        return new Domain({
+          store: new PrismaStore(prisma),
+          clock: systemClock,
+          config,
+          paymentProvider: new MockPaymentProvider(config.paymentLatencyMs),
+          mailer: new FailureInjectingMailer(smtp, config.emailFailureMode, config.emailFailCount),
+        });
+      },
     },
   ],
   exports: [Domain, PrismaService],

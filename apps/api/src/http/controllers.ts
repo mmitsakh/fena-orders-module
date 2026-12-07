@@ -5,12 +5,18 @@ import {
   catalogQuerySchema,
   checkoutSchema,
   createBasketSchema,
+  paymentSchema,
+  refundSchema,
+  restockDecisionSchema,
   setBasketItemSchema,
   signInSchema,
   updateBasketSchema,
   type AdminOrderQuery,
   type CheckoutRequestParsed,
   type CreateBasketRequest,
+  type PaymentRequest,
+  type RefundRequest,
+  type RestockDecisionRequest,
   type SetBasketItemRequest,
   type SignInRequest,
   type UpdateBasketRequest,
@@ -142,8 +148,27 @@ export class OrdersController {
 
   @Post(':id/cancel')
   @HttpCode(200)
+  @ApiOperation({ summary: 'Cancel an unpaid order (releases stock and coupons)' })
   cancel(@CustomerId() customerId: string, @Param('id') id: string) {
     return this.domain.orders.cancel(customerId, id);
+  }
+
+  @Post(':id/payments')
+  @HttpCode(200)
+  @ApiOperation({ summary: 'Simulated payment attempt; the shopper picks success or failure. Idempotent per key.' })
+  @ApiBody({ schema: openApi(paymentSchema) })
+  pay(@CustomerId() customerId: string, @Param('id') id: string, @Body(new ZodPipe(paymentSchema)) body: PaymentRequest) {
+    return this.domain.payments.pay(customerId, id, body);
+  }
+
+  @Post(':id/refund')
+  @HttpCode(202)
+  @ApiOperation({ summary: 'Request a full refund of a paid order (processed in the background)' })
+  @ApiBody({ schema: openApi(refundSchema) })
+  async refund(@CustomerId() customerId: string, @Param('id') id: string, @Body(new ZodPipe(refundSchema)) body: RefundRequest) {
+    await this.domain.orders.loadOwned(customerId, id);
+    await this.domain.refunds.request(id, body, 'customer');
+    return this.domain.orders.getForCustomer(customerId, id);
   }
 }
 
@@ -162,6 +187,32 @@ export class AdminOrdersController {
   @Get(':id')
   @ApiOperation({ summary: 'Order detail with timeline, emails, payments, refund and allowed actions' })
   get(@Param('id') id: string) {
+    return this.domain.orders.getForAdmin(id);
+  }
+
+  @Post(':id/refund')
+  @HttpCode(202)
+  @ApiOperation({ summary: 'Refund a paid order in full (processed in the background)' })
+  @ApiBody({ schema: openApi(refundSchema) })
+  async refund(@Param('id') id: string, @Body(new ZodPipe(refundSchema)) body: RefundRequest) {
+    await this.domain.refunds.request(id, body, 'admin');
+    return this.domain.orders.getForAdmin(id);
+  }
+
+  @Post(':id/restock')
+  @HttpCode(200)
+  @ApiOperation({ summary: 'Decide restock for a refund awaiting inspection' })
+  @ApiBody({ schema: openApi(restockDecisionSchema) })
+  async restock(@Param('id') id: string, @Body(new ZodPipe(restockDecisionSchema)) body: RestockDecisionRequest) {
+    await this.domain.refunds.decideRestock(id, body.decision);
+    return this.domain.orders.getForAdmin(id);
+  }
+
+  @Post(':id/notifications/:notificationId/resend')
+  @HttpCode(202)
+  @ApiOperation({ summary: 'Queue a failed email again' })
+  async resend(@Param('id') id: string, @Param('notificationId') notificationId: string) {
+    await this.domain.notifications.resend(id, notificationId);
     return this.domain.orders.getForAdmin(id);
   }
 }

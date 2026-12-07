@@ -74,8 +74,8 @@ export function toOrderSummary(o: OrderRec): OrderSummaryDto {
 export function allowedActions(o: OrderRec, now: Date, refund: RefundRec | null, audience: 'customer' | 'admin'): OrderAction[] {
   const actions: OrderAction[] = [];
   if (audience === 'customer' && o.status === 'pending_payment' && o.expiresAt > now) actions.push('pay', 'cancel');
-  if (audience === 'admin' && o.status === 'confirmed' && o.paymentStatus === 'paid') actions.push('refund');
-  if (audience === 'admin' && refund?.restockStatus === 'pending_inspection') actions.push('restock');
+  if (o.status === 'confirmed' && o.paymentStatus === 'paid') actions.push('refund');
+  if (audience === 'admin' && o.status === 'refunded' && refund?.restockStatus === 'pending_inspection') actions.push('restock');
   return actions;
 }
 

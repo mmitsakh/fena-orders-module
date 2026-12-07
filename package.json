@@ -2,12 +2,14 @@
   "name": "fena-orders",
   "private": true,
   "packageManager": "pnpm@10.30.3",
-  "engines": { "node": ">=20" },
+  "engines": {
+    "node": ">=20"
+  },
   "scripts": {
     "build": "pnpm --filter @fena/shared build && pnpm --filter @fena/api build && pnpm --filter @fena/worker build && pnpm --filter @fena/web build",
     "dev": "pnpm --filter @fena/shared build && pnpm --filter @fena/api build && pnpm --parallel --filter @fena/shared --filter @fena/api --filter @fena/worker --filter @fena/web dev",
     "test": "pnpm --filter @fena/shared test && pnpm --filter @fena/api test",
-    "typecheck": "pnpm -r typecheck",
+    "typecheck": "pnpm --filter @fena/shared build && pnpm -r typecheck",
     "db:push": "pnpm --filter @fena/api prisma:push",
     "db:seed": "pnpm --filter @fena/shared build && pnpm --filter @fena/api prisma:seed",
     "db:reset": "pnpm --filter @fena/shared build && pnpm --filter @fena/api prisma:reset"

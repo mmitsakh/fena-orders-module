@@ -1,5 +1,11 @@
 {
   "extends": "../../tsconfig.base.json",
-  "compilerOptions": { "outDir": "dist", "rootDir": ".", "types": ["jest", "node"] },
+  "compilerOptions": {
+    "outDir": "dist",
+    "rootDir": "../..",
+    "types": ["jest", "node"],
+    "baseUrl": ".",
+    "paths": { "@fena/shared": ["../../packages/shared/src/index.ts"] }
+  },
   "include": ["src", "test"]
 }
