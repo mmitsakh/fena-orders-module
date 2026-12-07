@@ -3,8 +3,8 @@
   "version": "0.1.0",
   "private": true,
   "description": "Orders API (NestJS + Fastify). Also exports the domain modules used by @fena/worker.",
-  "main": "dist/domain.js",
-  "types": "dist/domain.d.ts",
+  "main": "dist/index.js",
+  "types": "dist/index.d.ts",
   "scripts": {
     "build": "prisma generate && tsc -p tsconfig.build.json",
     "dev": "tsc -p tsconfig.build.json --watch --preserveWatchOutput & node --env-file-if-exists=../../.env --enable-source-maps --watch dist/main.js",
@@ -25,6 +25,7 @@
     "@nestjs/swagger": "11.4.8",
     "@prisma/client": "6.19.3",
     "bullmq": "5.81.6",
+    "fastify": "5.12.8",
     "nodemailer": "7.0.13",
     "reflect-metadata": "0.2.2",
     "rxjs": "7.8.2",

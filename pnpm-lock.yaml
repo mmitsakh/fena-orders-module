@@ -34,6 +34,9 @@ importers:
       bullmq:
         specifier: 5.81.6
         version: 5.81.6
+      fastify:
+        specifier: 5.12.8
+        version: 5.12.8
       nodemailer:
         specifier: 7.0.13
         version: 7.0.13

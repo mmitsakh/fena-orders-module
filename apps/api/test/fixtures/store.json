@@ -1,0 +1,38 @@
+{
+  "now": "2026-06-01T12:00:00.000Z",
+  "settings": { "maxCouponsPerOrder": 1 },
+  "taxProfiles": [
+    { "country": "GB", "rateBps": 2000, "taxationType": "GROSS" },
+    { "country": "IE", "rateBps": 2300, "taxationType": "GROSS" }
+  ],
+  "deliveryMethods": [
+    { "id": "standard", "name": "Standard", "priceList": { "gbpMinor": 0, "eurMinor": 0 }, "sortOrder": 1 },
+    { "id": "express", "name": "Express", "priceList": { "gbpMinor": 599, "eurMinor": 699 }, "sortOrder": 2 }
+  ],
+  "customers": [
+    { "id": "cust-ann", "name": "Ann Example", "email": "ann@example.com", "deliveryCountry": "GB", "orderCurrency": "GBP", "completedOrdersCount": 0, "abandonedOrdersCount": 0 },
+    { "id": "cust-ben", "name": "Ben Example", "email": "ben@example.com", "deliveryCountry": "IE", "orderCurrency": "EUR", "completedOrdersCount": 0, "abandonedOrdersCount": 0 }
+  ],
+  "addresses": [
+    { "id": "addr-ann-home", "customerId": "cust-ann", "firstName": "Ann", "lastName": "Example", "line1": "1 Test Street", "line2": null, "city": "London", "postcode": "SW1A 1AA", "country": "GB", "phone": "+44 20 0000 0000", "isBilling": true },
+    { "id": "addr-ann-dublin", "customerId": "cust-ann", "firstName": "Ann", "lastName": "Example", "line1": "5 Sample Road", "line2": null, "city": "Dublin", "postcode": "D02 0000", "country": "IE", "phone": "+353 1 000 0000", "isBilling": false },
+    { "id": "addr-ben-home", "customerId": "cust-ben", "firstName": "Ben", "lastName": "Example", "line1": "9 Demo Lane", "line2": null, "city": "Cork", "postcode": "T12 0000", "country": "IE", "phone": "+353 21 000 0000", "isBilling": false }
+  ],
+  "products": [
+    { "id": "sofa", "name": "Sofa", "shortDescription": "", "category": "furniture", "inStock": 10, "allowSellingWhenOutOfStock": false, "priceList": { "gbpMinor": 10000, "eurMinor": 11500 } },
+    { "id": "lamp", "name": "Lamp", "shortDescription": "Last unit", "category": "furniture", "inStock": 1, "allowSellingWhenOutOfStock": false, "priceList": { "gbpMinor": 5000, "eurMinor": 5800 } },
+    { "id": "shelf", "name": "Shelf", "shortDescription": "Backorder", "category": "furniture", "inStock": 1, "allowSellingWhenOutOfStock": true, "priceList": { "gbpMinor": 2000, "eurMinor": 2300 } },
+    { "id": "phones", "name": "Headphones", "shortDescription": "", "category": "electronics", "inStock": 20, "allowSellingWhenOutOfStock": false, "priceList": { "gbpMinor": 5000, "eurMinor": 5750 } },
+    { "id": "tv", "name": "TV", "shortDescription": "GBP only", "category": "electronics", "inStock": 5, "allowSellingWhenOutOfStock": false, "priceList": { "gbpMinor": 40000, "eurMinor": null } },
+    { "id": "candle", "name": "Candle", "shortDescription": "No category", "category": null, "inStock": 50, "allowSellingWhenOutOfStock": false, "priceList": { "gbpMinor": 1000, "eurMinor": 1150 } }
+  ],
+  "coupons": [
+    { "id": "c-welcome", "code": "WELCOME10", "ownerCustomerId": null, "discountPercentage": 10, "category": null, "isMultiUse": true, "isActive": true, "startDate": "2026-01-01T00:00:00.000Z", "endDate": "2027-01-01T00:00:00.000Z", "expired": false },
+    { "id": "c-furn", "code": "FURN20", "ownerCustomerId": null, "discountPercentage": 20, "category": "furniture", "isMultiUse": true, "isActive": true, "startDate": "2026-01-01T00:00:00.000Z", "endDate": "2027-01-01T00:00:00.000Z", "expired": false },
+    { "id": "c-tech", "code": "TECH15", "ownerCustomerId": null, "discountPercentage": 15, "category": "electronics", "isMultiUse": false, "isActive": true, "startDate": "2026-01-01T00:00:00.000Z", "endDate": "2027-01-01T00:00:00.000Z", "expired": false },
+    { "id": "c-ann", "code": "ANN25", "ownerCustomerId": "cust-ann", "discountPercentage": 25, "category": null, "isMultiUse": false, "isActive": true, "startDate": "2026-01-01T00:00:00.000Z", "endDate": "2027-01-01T00:00:00.000Z", "expired": false },
+    { "id": "c-old", "code": "OLD30", "ownerCustomerId": null, "discountPercentage": 30, "category": null, "isMultiUse": true, "isActive": true, "startDate": "2025-01-01T00:00:00.000Z", "endDate": "2026-05-01T00:00:00.000Z", "expired": false },
+    { "id": "c-soon", "code": "SOON40", "ownerCustomerId": null, "discountPercentage": 40, "category": null, "isMultiUse": true, "isActive": true, "startDate": "2026-07-01T00:00:00.000Z", "endDate": "2026-08-01T00:00:00.000Z", "expired": false },
+    { "id": "c-tech2", "code": "GADGET5", "ownerCustomerId": null, "discountPercentage": 5, "category": "electronics", "isMultiUse": true, "isActive": true, "startDate": "2026-01-01T00:00:00.000Z", "endDate": "2027-01-01T00:00:00.000Z", "expired": false }
+  ]
+}
