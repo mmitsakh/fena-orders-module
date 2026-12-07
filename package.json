@@ -7,7 +7,7 @@
   },
   "scripts": {
     "build": "pnpm --filter @fena/shared build && pnpm --filter @fena/api build && pnpm --filter @fena/worker build && pnpm --filter @fena/web build",
-    "dev": "pnpm --filter @fena/shared build && pnpm --filter @fena/api build && pnpm --parallel --filter @fena/shared --filter @fena/api --filter @fena/worker --filter @fena/web dev",
+    "dev": "pnpm --filter @fena/shared build && pnpm --filter @fena/api build && pnpm --filter @fena/worker build && node scripts/dev.mjs",
     "test": "pnpm --filter @fena/shared test && pnpm --filter @fena/api test",
     "typecheck": "pnpm --filter @fena/shared build && pnpm -r typecheck",
     "db:push": "pnpm --filter @fena/api prisma:push",

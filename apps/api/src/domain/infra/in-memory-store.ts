@@ -33,6 +33,7 @@ import type {
   SettingsRec,
   TaxProfileRec,
 } from '../types';
+import { EMPTY_BASKET_DETAILS } from '../types';
 
 /**
  * In-memory implementation of the repository ports, used by the Jest tests.
@@ -280,7 +281,7 @@ function buildRepos(db: InMemoryDb, journal: Undo[] | null, locks?: Set<string>)
       if (data.customerId && [...db.baskets.values()].some((b) => b.customerId === data.customerId)) {
         throw new UniqueViolationError('baskets.customer_id');
       }
-      const rec: BasketRec = { id: randomUUID(), ...data, items: [], updatedAt: db.now() };
+      const rec: BasketRec = { id: randomUUID(), ...data, items: [], details: { ...EMPTY_BASKET_DETAILS }, updatedAt: db.now() };
       db.baskets.set(rec.id, rec);
       record(() => db.baskets.delete(rec.id));
       return clone(rec);

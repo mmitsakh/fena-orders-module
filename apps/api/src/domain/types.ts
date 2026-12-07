@@ -1,4 +1,5 @@
 import type {
+  AddressChoice,
   AddressInput,
   Category,
   CouponOrderStatus,
@@ -87,8 +88,18 @@ export interface BasketRec {
   currency: Currency;
   country: Country;
   items: BasketItemRec[];
+  details: BasketDetailsRec;
   updatedAt: Date;
 }
+
+/** Checkout choices saved on a basket; resolved and validated again at checkout. */
+export interface BasketDetailsRec {
+  delivery: AddressChoice | null;
+  billing: AddressChoice | null;
+  deliveryMethodId: string | null;
+}
+
+export const EMPTY_BASKET_DETAILS: BasketDetailsRec = { delivery: null, billing: null, deliveryMethodId: null };
 
 export interface OrderLineRec {
   productId: string;

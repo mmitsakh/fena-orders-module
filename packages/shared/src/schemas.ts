@@ -79,12 +79,33 @@ const addressChoiceSchema = z.union(
 );
 export type AddressChoice = z.infer<typeof addressChoiceSchema>;
 
+/**
+ * Checkout details saved on the basket. Omitted field: unchanged. null: cleared.
+ * Used by checkout when the request body leaves the same field out.
+ */
+export const basketDetailsSchema = z
+  .object({
+    delivery: addressChoiceSchema.nullable().optional(),
+    billing: addressChoiceSchema.nullable().optional(),
+    deliveryMethodId: z.string().min(1).max(32).nullable().optional(),
+  })
+  .refine(
+    (v) => v.delivery !== undefined || v.billing !== undefined || v.deliveryMethodId !== undefined,
+    'Nothing to update',
+  );
+export type BasketDetailsRequest = z.infer<typeof basketDetailsSchema>;
+
+export const deliveryMethodsQuerySchema = z.object({ currency: currencySchema.optional() });
+export type DeliveryMethodsQuery = z.infer<typeof deliveryMethodsQuerySchema>;
+
 export const checkoutSchema = z.object({
   basketId: z.uuid(),
-  delivery: addressChoiceSchema,
-  /** Omitted: use the customer's billing address if one is marked, otherwise the delivery address. */
+  /** Omitted: use the delivery address saved on the basket. */
+  delivery: addressChoiceSchema.optional(),
+  /** Omitted: the basket's billing choice, else the customer's billing address, else the delivery address. */
   billing: addressChoiceSchema.optional(),
-  deliveryMethodId: z.string().min(1).max(32),
+  /** Omitted: use the delivery method saved on the basket. */
+  deliveryMethodId: z.string().min(1).max(32).optional(),
   couponCodes: z.array(z.string().trim().min(1).max(40)).max(10).default([]),
 });
 export type CheckoutRequest = z.input<typeof checkoutSchema>;

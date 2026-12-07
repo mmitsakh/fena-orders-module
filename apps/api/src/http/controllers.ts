@@ -2,9 +2,11 @@ import { Body, Controller, Get, HttpCode, Param, Patch, Post, Put, Query, UseGua
 import { ApiBearerAuth, ApiBody, ApiOperation, ApiTags } from '@nestjs/swagger';
 import {
   adminOrderQuerySchema,
+  basketDetailsSchema,
   catalogQuerySchema,
   checkoutSchema,
   createBasketSchema,
+  deliveryMethodsQuerySchema,
   paymentSchema,
   refundSchema,
   restockDecisionSchema,
@@ -12,8 +14,10 @@ import {
   signInSchema,
   updateBasketSchema,
   type AdminOrderQuery,
+  type BasketDetailsRequest,
   type CheckoutRequestParsed,
   type CreateBasketRequest,
+  type DeliveryMethodsQuery,
   type PaymentRequest,
   type RefundRequest,
   type RestockDecisionRequest,
@@ -57,6 +61,12 @@ export class CatalogController {
     return this.domain.catalog.config();
   }
 
+  @Get('delivery-methods')
+  @ApiOperation({ summary: 'Delivery (shipping) methods; pass ?currency= to get priceMinor in that currency' })
+  deliveryMethods(@Query(new ZodPipe(deliveryMethodsQuerySchema)) q: DeliveryMethodsQuery) {
+    return this.domain.catalog.listDeliveryMethods(q.currency);
+  }
+
   @Get('products')
   @ApiOperation({ summary: 'Catalogue with net prices in the given currency (null = N/A)' })
   products(@Query(new ZodPipe(catalogQuerySchema)) q: { currency: 'GBP' | 'EUR' }) {
@@ -92,6 +102,46 @@ export class BasketController {
     @Body(new ZodPipe(updateBasketSchema)) body: UpdateBasketRequest,
   ) {
     return this.domain.baskets.update(id, customerId, body);
+  }
+
+  @Patch(':id/details')
+  @UseGuards(CustomerGuard)
+  @ApiOperation({
+    summary: 'Save delivery address, billing address and delivery method on the basket (signed-in customers)',
+    description: 'Omitted fields stay as they are; null clears a field. Checkout uses these when its body leaves them out.',
+  })
+  @ApiBody({
+    schema: openApi(basketDetailsSchema),
+    examples: {
+      savedAddresses: {
+        summary: 'Saved addresses and a delivery method',
+        value: { delivery: { savedAddressId: '<address id from GET /auth/me>' }, billing: null, deliveryMethodId: 'standard' },
+      },
+      newAddress: {
+        summary: 'New delivery address (saved to the address book at checkout)',
+        value: {
+          delivery: {
+            address: { firstName: 'Alex', lastName: 'Example', line1: '1 Sample Street', line2: null, city: 'London', postcode: 'SW1A 1AA', country: 'GB', phone: '+44 20 7946 0000' },
+            save: true,
+          },
+          deliveryMethodId: 'express',
+        },
+      },
+      flatAddress: {
+        summary: 'Same, with the address fields directly',
+        value: {
+          delivery: { firstName: 'Alex', lastName: 'Example', line1: '1 Sample Street', city: 'London', postcode: 'SW1A 1AA', country: 'GB', phone: '+44 20 7946 0000' },
+        },
+      },
+      clear: { summary: 'Clear the billing address', value: { billing: null } },
+    },
+  })
+  updateDetails(
+    @CustomerId() customerId: string,
+    @Param('id') id: string,
+    @Body(new ZodPipe(basketDetailsSchema)) body: BasketDetailsRequest,
+  ) {
+    return this.domain.baskets.updateDetails(id, customerId, body);
   }
 
   @Put(':id/items')

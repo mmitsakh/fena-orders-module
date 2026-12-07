@@ -1,16 +1,18 @@
 import {
   MAX_LINE_QUANTITY,
   MAX_ORDER_LINES,
+  type BasketDetailsRequest,
   type BasketDto,
   type Country,
   type Currency,
+  type DeliveryMethodDto,
   type ProductDto,
   type StoreConfigDto,
   priceIn,
 } from '@fena/shared';
 import { DomainError, notFound } from '../errors';
 import { Repos, Store, UniqueViolationError } from '../ports';
-import type { BasketRec } from '../types';
+import type { BasketDetailsRec, BasketRec } from '../types';
 import { priceItems } from './pricing-context';
 
 export class CatalogService {
@@ -43,6 +45,14 @@ export class CatalogService {
       deliveryMethods: deliveryMethods.map(({ sortOrder: _s, ...d }) => d),
       maxCouponsPerOrder: settings.maxCouponsPerOrder,
     };
+  }
+
+  /** Delivery (shipping) methods in display order; with a currency, also the net price in it. */
+  async listDeliveryMethods(currency?: Currency): Promise<DeliveryMethodDto[]> {
+    return (await this.store.catalog.listDeliveryMethods()).map(({ sortOrder: _s, ...d }) => ({
+      ...d,
+      ...(currency ? { priceMinor: priceIn(d.priceList, currency)! } : {}),
+    }));
   }
 }
 
@@ -101,6 +111,7 @@ export class BasketService {
       available: priced.result.available,
       totals: priced.result.totals,
       itemCount: basket.items.reduce((s, i) => s + i.quantity, 0),
+      details: basket.details,
     };
   }
 
@@ -108,6 +119,29 @@ export class BasketService {
   async update(basketId: string, customerId: string | null, data: { currency?: Currency; country?: Country }) {
     await this.load(basketId, customerId);
     await this.store.baskets.update(basketId, data);
+    return this.view(basketId, customerId);
+  }
+
+  /**
+   * Saves checkout choices (delivery address, billing address, delivery method) on the customer's basket.
+   * Omitted fields stay as they are; null clears. Choices are checked now and again at checkout.
+   */
+  async updateDetails(basketId: string, customerId: string, req: BasketDetailsRequest): Promise<BasketDto> {
+    const basket = await this.load(basketId, customerId);
+    if (basket.customerId !== customerId) throw notFound('Basket');
+    const savedIds = [req.delivery, req.billing].flatMap((c) => (c && 'savedAddressId' in c ? [c.savedAddressId] : []));
+    if (savedIds.length) {
+      const own = new Set((await this.store.customers.listAddresses(customerId)).map((a) => a.id));
+      if (savedIds.some((id) => !own.has(id))) throw notFound('Address');
+    }
+    if (req.deliveryMethodId && !(await this.store.catalog.getDeliveryMethod(req.deliveryMethodId))) {
+      throw notFound('Delivery method');
+    }
+    const details: BasketDetailsRec = { ...basket.details };
+    if (req.delivery !== undefined) details.delivery = req.delivery;
+    if (req.billing !== undefined) details.billing = req.billing;
+    if (req.deliveryMethodId !== undefined) details.deliveryMethodId = req.deliveryMethodId;
+    await this.store.baskets.update(basketId, { details });
     return this.view(basketId, customerId);
   }
 

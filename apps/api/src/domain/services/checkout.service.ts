@@ -11,7 +11,7 @@ import { DomainError, notFound } from '../errors';
 import { JOB } from '../jobs';
 import { toOrderDto } from '../mappers';
 import type { Clock, Repos, Store } from '../ports';
-import type { AddressRec, AddressSnapshot, OrderLineRec } from '../types';
+import { EMPTY_BASKET_DETAILS, type AddressRec, type AddressSnapshot, type OrderLineRec } from '../types';
 import type { BasketService } from './basket.service';
 import { normaliseCode, validateCoupons } from './coupon-rules';
 import { priceItems } from './pricing-context';
@@ -96,9 +96,9 @@ export class CheckoutService {
         }
       }
 
-      const delivery = await this.persistAddress(tx, customerId, req.delivery, draft.delivery, false);
-      const billing = req.billing
-        ? await this.persistAddress(tx, customerId, req.billing, draft.billing, !draft.hasBillingAddress)
+      const delivery = await this.persistAddress(tx, customerId, draft.deliveryChoice, draft.delivery, false);
+      const billing = draft.billingChoice
+        ? await this.persistAddress(tx, customerId, draft.billingChoice, draft.billing, !draft.hasBillingAddress)
         : draft.billing;
 
       const totals = priced.result.totals;
@@ -158,6 +158,8 @@ export class CheckoutService {
       );
       await tx.outbox.add(JOB.ORDER_EXPIRE, { orderId: order.id }, expiresAt);
       await tx.baskets.clearItems(basket.id);
+      // New addresses were saved to the address book above, so the next order starts fresh.
+      await tx.baskets.update(basket.id, { details: { ...EMPTY_BASKET_DETAILS } });
       return order.id;
     });
     const order = (await this.store.orders.findById(orderId))!;
@@ -174,11 +176,18 @@ export class CheckoutService {
       throw new DomainError('BASKET_TOO_LARGE', `At most ${MAX_ORDER_LINES} lines per order`);
     }
 
+    // Fields left out of the request fall back to the choices saved on the basket.
+    const deliveryChoice = req.delivery ?? basket.details.delivery;
+    const billingChoice = req.billing ?? basket.details.billing;
+    const deliveryMethodId = req.deliveryMethodId ?? basket.details.deliveryMethodId;
+    if (!deliveryChoice) throw new DomainError('VALIDATION_FAILED', 'Choose a delivery address');
+    if (!deliveryMethodId) throw new DomainError('VALIDATION_FAILED', 'Choose a delivery method');
+
     const addresses = await repos.customers.listAddresses(customerId);
-    const delivery = this.resolveAddress(req.delivery, addresses);
+    const delivery = this.resolveAddress(deliveryChoice, addresses);
     const billingAddress = addresses.find((a) => a.isBilling);
-    const billing = req.billing
-      ? this.resolveAddress(req.billing, addresses)
+    const billing = billingChoice
+      ? this.resolveAddress(billingChoice, addresses)
       : billingAddress
         ? snapshot(billingAddress)
         : delivery;
@@ -186,7 +195,7 @@ export class CheckoutService {
     // Tax follows the delivery country.
     const tax = await repos.catalog.getTaxProfile(delivery.country);
     if (!tax) throw new DomainError('VALIDATION_FAILED', `We do not deliver to ${delivery.country}`);
-    const method = await repos.catalog.getDeliveryMethod(req.deliveryMethodId);
+    const method = await repos.catalog.getDeliveryMethod(deliveryMethodId);
     if (!method) throw notFound('Delivery method');
     const shippingNetMinor = priceIn(method.priceList, basket.currency)!;
 
@@ -213,6 +222,8 @@ export class CheckoutService {
       customer,
       basket,
       products,
+      deliveryChoice,
+      billingChoice,
       delivery,
       billing,
       hasBillingAddress: !!billingAddress,

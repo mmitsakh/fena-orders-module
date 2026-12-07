@@ -14,6 +14,7 @@ import type {
   TaxationType,
 } from './enums';
 import type { CouponDiscount, PriceTotals } from './pricing';
+import type { AddressChoice } from './schemas';
 
 /** Response shapes shared by the API and the web app. Dates are ISO strings. */
 
@@ -83,6 +84,8 @@ export interface DeliveryMethodDto {
   id: string;
   name: string;
   priceList: { gbpMinor: number; eurMinor: number };
+  /** Net price in the requested currency, when GET /delivery-methods is called with ?currency=. */
+  priceMinor?: number;
 }
 
 export interface StoreConfigDto {
@@ -117,6 +120,14 @@ export interface BasketDto {
   available: boolean;
   totals: PriceTotals | null;
   itemCount: number;
+  /** Checkout details saved with PATCH /baskets/:id/details (signed-in customers only). */
+  details: BasketDetailsDto;
+}
+
+export interface BasketDetailsDto {
+  delivery: AddressChoice | null;
+  billing: AddressChoice | null;
+  deliveryMethodId: string | null;
 }
 
 export interface CouponResultDto {

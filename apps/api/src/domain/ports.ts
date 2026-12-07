@@ -2,6 +2,7 @@ import type { AddressInput, Country, CouponOrderStatus, Currency, NotificationSt
 import type {
   AddressRec,
   BasketItemRec,
+  BasketDetailsRec,
   BasketRec,
   CouponRec,
   CustomerRec,
@@ -69,7 +70,10 @@ export interface BasketRepo {
   findById(id: string): Promise<BasketRec | null>;
   findByCustomer(customerId: string): Promise<BasketRec | null>;
   create(data: { customerId: string | null; currency: Currency; country: Country }): Promise<BasketRec>;
-  update(id: string, data: { currency?: Currency; country?: Country; customerId?: string }): Promise<void>;
+  update(
+    id: string,
+    data: { currency?: Currency; country?: Country; customerId?: string; details?: BasketDetailsRec },
+  ): Promise<void>;
   /** quantity 0 deletes the line. */
   setItem(basketId: string, productId: string, quantity: number): Promise<void>;
   clearItems(basketId: string): Promise<void>;

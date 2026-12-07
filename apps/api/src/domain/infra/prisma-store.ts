@@ -16,6 +16,7 @@ import {
 } from '../ports';
 import type {
   AddressSnapshot,
+  BasketDetailsRec,
   DeliveryMethodRec,
   ProductRec,
   BasketRec,
@@ -24,6 +25,7 @@ import type {
   OutboxRec,
   PaymentAttemptRec,
 } from '../types';
+import { EMPTY_BASKET_DETAILS } from '../types';
 
 type Db = PrismaClient | Prisma.TransactionClient;
 
@@ -60,6 +62,7 @@ const toBasket = (b: Prisma.BasketGetPayload<{ include: typeof basketInclude }>)
   customerId: b.customerId,
   currency: b.currency,
   country: b.country,
+  details: { ...EMPTY_BASKET_DETAILS, ...((b.details as unknown as Partial<BasketDetailsRec> | null) ?? {}) },
   updatedAt: b.updatedAt,
   items: b.items.map((i) => ({ productId: i.productId, quantity: i.quantity })),
 });
@@ -158,7 +161,11 @@ export function prismaRepos(db: Db): Repos {
       }
     },
     async update(id, data) {
-      await db.basket.update({ where: { id }, data });
+      const { details, ...rest } = data;
+      await db.basket.update({
+        where: { id },
+        data: { ...rest, ...(details ? { details: details as unknown as Prisma.InputJsonObject } : {}) },
+      });
     },
     async setItem(basketId, productId, quantity) {
       if (quantity === 0) {
