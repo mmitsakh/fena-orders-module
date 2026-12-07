@@ -1,0 +1,118 @@
+[
+  {
+    "name": "NET GB GBP with express shipping",
+    "input": { "taxationType": "NET", "taxRateBps": 2000, "shippingNetMinor": 599,
+      "lines": [{ "key": "a", "unitNetMinor": 1000, "quantity": 2, "category": "furniture" }] },
+    "expected": { "subtotalMinor": 2000, "discountMinor": 0, "shippingMinor": 599, "taxMinor": 520, "totalMinor": 3119 }
+  },
+  {
+    "name": "GROSS GB GBP with express shipping (same basket)",
+    "input": { "taxationType": "GROSS", "taxRateBps": 2000, "shippingNetMinor": 599,
+      "lines": [{ "key": "a", "unitNetMinor": 1000, "quantity": 2, "category": "furniture" }] },
+    "expected": { "subtotalMinor": 2400, "discountMinor": 0, "shippingMinor": 719, "taxMinor": 520, "totalMinor": 3119 },
+    "expectedLines": [{ "unitPriceMinor": 1200, "lineAmountMinor": 2400, "discountMinor": 0 }]
+  },
+  {
+    "name": "GROSS IE EUR 23% with express shipping",
+    "input": { "taxationType": "GROSS", "taxRateBps": 2300, "shippingNetMinor": 699,
+      "lines": [{ "key": "a", "unitNetMinor": 1159, "quantity": 3, "category": null }] },
+    "expected": { "subtotalMinor": 4278, "discountMinor": 0, "shippingMinor": 860, "taxMinor": 961, "totalMinor": 5138 },
+    "expectedLines": [{ "unitPriceMinor": 1426, "lineAmountMinor": 4278, "discountMinor": 0 }]
+  },
+  {
+    "name": "NET IE EUR 23% with express shipping",
+    "input": { "taxationType": "NET", "taxRateBps": 2300, "shippingNetMinor": 699,
+      "lines": [{ "key": "a", "unitNetMinor": 1159, "quantity": 3, "category": null }] },
+    "expected": { "subtotalMinor": 3477, "discountMinor": 0, "shippingMinor": 699, "taxMinor": 960, "totalMinor": 5136 }
+  },
+  {
+    "name": "NET half-up rounding of tax (11.5 -> 12)",
+    "input": { "taxationType": "NET", "taxRateBps": 2300, "shippingNetMinor": 0,
+      "lines": [{ "key": "a", "unitNetMinor": 50, "quantity": 1, "category": null }] },
+    "expected": { "subtotalMinor": 50, "discountMinor": 0, "shippingMinor": 0, "taxMinor": 12, "totalMinor": 62 }
+  },
+  {
+    "name": "GROSS half-up rounding of unit gross price (61.5 -> 62)",
+    "input": { "taxationType": "GROSS", "taxRateBps": 2300, "shippingNetMinor": 0,
+      "lines": [{ "key": "a", "unitNetMinor": 50, "quantity": 1, "category": null }] },
+    "expected": { "subtotalMinor": 62, "discountMinor": 0, "shippingMinor": 0, "taxMinor": 12, "totalMinor": 62 }
+  },
+  {
+    "name": "NET half-up rounding of discount (100.5 -> 101)",
+    "input": { "taxationType": "NET", "taxRateBps": 2000, "shippingNetMinor": 0,
+      "lines": [{ "key": "a", "unitNetMinor": 1005, "quantity": 1, "category": null }],
+      "coupons": [{ "code": "WELCOME10", "discountPercentage": 10, "category": null }] },
+    "expected": { "subtotalMinor": 1005, "discountMinor": 101, "shippingMinor": 0, "taxMinor": 181, "totalMinor": 1085 }
+  },
+  {
+    "name": "GROSS category coupon only discounts matching lines",
+    "input": { "taxationType": "GROSS", "taxRateBps": 2000, "shippingNetMinor": 599,
+      "lines": [
+        { "key": "sofa", "unitNetMinor": 10000, "quantity": 1, "category": "furniture" },
+        { "key": "phones", "unitNetMinor": 5000, "quantity": 2, "category": "electronics" },
+        { "key": "candle", "unitNetMinor": 1000, "quantity": 1, "category": null }
+      ],
+      "coupons": [{ "code": "FURNITURE20", "discountPercentage": 20, "category": "furniture" }] },
+    "expected": { "subtotalMinor": 25200, "discountMinor": 2400, "shippingMinor": 719, "taxMinor": 3920, "totalMinor": 23519 },
+    "expectedLines": [
+      { "unitPriceMinor": 12000, "lineAmountMinor": 12000, "discountMinor": 2400 },
+      { "unitPriceMinor": 6000, "lineAmountMinor": 12000, "discountMinor": 0 },
+      { "unitPriceMinor": 1200, "lineAmountMinor": 1200, "discountMinor": 0 }
+    ],
+    "expectedCoupons": [{ "code": "FURNITURE20", "discountMinor": 2400 }]
+  },
+  {
+    "name": "GROSS whole-order coupon discounts every line but not shipping",
+    "input": { "taxationType": "GROSS", "taxRateBps": 2000, "shippingNetMinor": 599,
+      "lines": [
+        { "key": "sofa", "unitNetMinor": 10000, "quantity": 1, "category": "furniture" },
+        { "key": "phones", "unitNetMinor": 5000, "quantity": 2, "category": "electronics" },
+        { "key": "candle", "unitNetMinor": 1000, "quantity": 1, "category": null }
+      ],
+      "coupons": [{ "code": "WELCOME10", "discountPercentage": 10, "category": null }] },
+    "expected": { "subtotalMinor": 25200, "discountMinor": 2520, "shippingMinor": 719, "taxMinor": 3900, "totalMinor": 23399 }
+  },
+  {
+    "name": "Sequential coupons: category first, then whole-order on the remainder",
+    "input": { "taxationType": "GROSS", "taxRateBps": 2000, "shippingNetMinor": 599,
+      "lines": [
+        { "key": "sofa", "unitNetMinor": 10000, "quantity": 1, "category": "furniture" },
+        { "key": "phones", "unitNetMinor": 5000, "quantity": 2, "category": "electronics" },
+        { "key": "candle", "unitNetMinor": 1000, "quantity": 1, "category": null }
+      ],
+      "coupons": [
+        { "code": "WELCOME10", "discountPercentage": 10, "category": null },
+        { "code": "FURNITURE20", "discountPercentage": 20, "category": "furniture" }
+      ] },
+    "expected": { "subtotalMinor": 25200, "discountMinor": 4680, "shippingMinor": 719, "taxMinor": 3540, "totalMinor": 21239 },
+    "expectedLines": [
+      { "unitPriceMinor": 12000, "lineAmountMinor": 12000, "discountMinor": 3360 },
+      { "unitPriceMinor": 6000, "lineAmountMinor": 12000, "discountMinor": 1200 },
+      { "unitPriceMinor": 1200, "lineAmountMinor": 1200, "discountMinor": 120 }
+    ],
+    "expectedCoupons": [{ "code": "FURNITURE20", "discountMinor": 2400 }, { "code": "WELCOME10", "discountMinor": 2280 }]
+  },
+  {
+    "name": "Discounts are capped at 100% of the line",
+    "input": { "taxationType": "NET", "taxRateBps": 2000, "shippingNetMinor": 0,
+      "lines": [{ "key": "a", "unitNetMinor": 1000, "quantity": 1, "category": "furniture" }],
+      "coupons": [
+        { "code": "FREE", "discountPercentage": 100, "category": "furniture" },
+        { "code": "WELCOME10", "discountPercentage": 10, "category": null }
+      ] },
+    "expected": { "subtotalMinor": 1000, "discountMinor": 1000, "shippingMinor": 0, "taxMinor": 0, "totalMinor": 0 }
+  },
+  {
+    "name": "Shipping is taxed but never discounted (NET)",
+    "input": { "taxationType": "NET", "taxRateBps": 2000, "shippingNetMinor": 599,
+      "lines": [{ "key": "a", "unitNetMinor": 1000, "quantity": 1, "category": null }],
+      "coupons": [{ "code": "HALF", "discountPercentage": 50, "category": null }] },
+    "expected": { "subtotalMinor": 1000, "discountMinor": 500, "shippingMinor": 599, "taxMinor": 220, "totalMinor": 1319 }
+  },
+  {
+    "name": "Free standard shipping, GROSS EUR",
+    "input": { "taxationType": "GROSS", "taxRateBps": 2300, "shippingNetMinor": 0,
+      "lines": [{ "key": "a", "unitNetMinor": 86900, "quantity": 1, "category": "furniture" }] },
+    "expected": { "subtotalMinor": 106887, "discountMinor": 0, "shippingMinor": 0, "taxMinor": 19987, "totalMinor": 106887 }
+  }
+]
