@@ -1,0 +1,368 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum Country {
+  GB
+  IE
+}
+
+enum Currency {
+  GBP
+  EUR
+}
+
+enum Category {
+  furniture
+  electronics
+}
+
+enum TaxationType {
+  NET
+  GROSS
+}
+
+enum OrderStatus {
+  pending_payment
+  confirmed
+  refunded
+  expired
+  cancelled
+}
+
+enum PaymentStatus {
+  awaiting_payment
+  failed
+  paid
+  refund_pending
+  refunded
+  expired
+  cancelled
+}
+
+enum CouponOrderStatus {
+  held
+  redeemed
+  released
+}
+
+enum RefundReason {
+  customer_return
+  not_shipped
+  faulty_item
+  other
+}
+
+enum RestockStatus {
+  pending_inspection
+  restocked
+  written_off
+}
+
+enum NotificationType {
+  order_confirmation
+  refund_confirmation
+}
+
+enum NotificationStatus {
+  pending
+  sent
+  failed
+}
+
+enum PaymentOutcome {
+  succeeded
+  failed
+  voided
+}
+
+/// Single-row store settings (id = 1).
+model StoreSettings {
+  id                 Int @id @default(1)
+  maxCouponsPerOrder Int @default(1) @map("max_coupons_per_order")
+
+  @@map("store_settings")
+}
+
+model TaxProfile {
+  country      Country      @id
+  rateBps      Int          @map("rate_bps")
+  taxationType TaxationType @map("taxation_type")
+
+  @@map("tax_profiles")
+}
+
+model DeliveryMethod {
+  id            String @id
+  name          String
+  /// priceList.gbpMinor / priceList.eurMinor: net prices in minor units.
+  priceListGbpMinor Int @map("price_list_gbp_minor")
+  priceListEurMinor Int @map("price_list_eur_minor")
+  sortOrder         Int @default(0) @map("sort_order")
+
+  @@map("delivery_methods")
+}
+
+model Customer {
+  id                   String    @id @default(uuid())
+  name                 String
+  email                String    @unique /// stored trimmed + lowercase
+  /// Default delivery country: shop/basket country at sign-in. Checkout tax follows the delivery address.
+  deliveryCountry      Country   @map("delivery_country")
+  /// Default order currency: shop/basket currency at sign-in.
+  orderCurrency        Currency  @map("order_currency")
+  completedOrdersCount Int       @default(0) @map("completed_orders_count")
+  abandonedOrdersCount Int       @default(0) @map("abandoned_orders_count")
+  createdAt            DateTime  @default(now()) @map("created_at")
+  addresses            Address[]
+  baskets              Basket[]
+  orders               Order[]
+  discountCoupons      Coupon[]
+
+  @@map("customers")
+}
+
+model Address {
+  id         String   @id @default(uuid())
+  customerId String   @map("customer_id")
+  firstName  String   @map("first_name")
+  lastName   String   @map("last_name")
+  line1      String
+  line2      String?
+  city       String
+  postcode   String
+  country    Country
+  phone      String
+  isBilling  Boolean  @default(false) @map("is_billing")
+  createdAt  DateTime @default(now()) @map("created_at")
+  customer   Customer @relation(fields: [customerId], references: [id], onDelete: Cascade)
+
+  @@index([customerId])
+  @@map("addresses")
+}
+
+model Product {
+  id                         String    @id
+  name                       String
+  shortDescription           String    @map("short_description")
+  category                   Category?
+  /// Available to sell. May go negative when allowSellingWhenOutOfStock (backorder).
+  inStock                    Int       @map("in_stock")
+  allowSellingWhenOutOfStock Boolean   @default(false) @map("allow_selling_when_out_of_stock")
+  /// priceList.gbpMinor / priceList.eurMinor: net prices in minor units; null = not sold in that currency.
+  priceListGbpMinor          Int?      @map("price_list_gbp_minor")
+  priceListEurMinor          Int?      @map("price_list_eur_minor")
+
+  @@map("products")
+}
+
+model Coupon {
+  id                 String        @id @default(uuid())
+  code               String        @unique /// stored uppercase
+  ownerCustomerId    String?       @map("owner_customer_id")
+  discountPercentage Int           @map("discount_percentage")
+  category           Category?
+  isMultiUse         Boolean       @default(false) @map("is_multi_use")
+  isActive           Boolean       @default(true) @map("is_active")
+  startDate          DateTime      @map("start_date")
+  endDate            DateTime      @map("end_date")
+  /// Set by the recurring coupon-expiry job; checkout checks dates directly.
+  expired            Boolean       @default(false)
+  owner              Customer?     @relation(fields: [ownerCustomerId], references: [id])
+  couponOrders       CouponOrder[]
+
+  @@index([expired, endDate])
+  @@map("coupons")
+}
+
+/// The coupon's references to orders: held at placement, redeemed on payment, released on expiry/cancel.
+model CouponOrder {
+  id        String            @id @default(uuid())
+  couponId  String            @map("coupon_id")
+  orderId   String            @map("order_id")
+  status    CouponOrderStatus
+  createdAt DateTime          @default(now()) @map("created_at")
+  updatedAt DateTime          @updatedAt @map("updated_at")
+  coupon    Coupon            @relation(fields: [couponId], references: [id])
+  order     Order             @relation(fields: [orderId], references: [id], onDelete: Cascade)
+
+  @@unique([couponId, orderId])
+  @@index([orderId])
+  @@map("coupon_orders")
+}
+
+model Basket {
+  id         String       @id @default(uuid())
+  customerId String?      @unique @map("customer_id")
+  currency   Currency
+  country    Country
+  createdAt  DateTime     @default(now()) @map("created_at")
+  updatedAt  DateTime     @updatedAt @map("updated_at")
+  customer   Customer?    @relation(fields: [customerId], references: [id], onDelete: Cascade)
+  items      BasketItem[]
+
+  @@map("baskets")
+}
+
+model BasketItem {
+  id        String   @id @default(uuid())
+  basketId  String   @map("basket_id")
+  productId String   @map("product_id")
+  quantity  Int
+  createdAt DateTime @default(now()) @map("created_at")
+  basket    Basket   @relation(fields: [basketId], references: [id], onDelete: Cascade)
+
+  @@unique([basketId, productId])
+  @@map("basket_items")
+}
+
+model Order {
+  id                 String        @id @default(uuid())
+  /// Human order number is FEN-<seq padded to 6>.
+  seq                Int           @unique @default(autoincrement())
+  customerId         String        @map("customer_id")
+  email              String
+  status             OrderStatus
+  paymentStatus      PaymentStatus @map("payment_status")
+  currency           Currency
+  deliveryCountry    Country       @map("delivery_country")
+  taxRateBps         Int           @map("tax_rate_bps")
+  taxationType       TaxationType  @map("taxation_type")
+  deliveryMethodId   String        @map("delivery_method_id")
+  deliveryMethodName String        @map("delivery_method_name")
+  shippingNetMinor   Int           @map("shipping_net_minor")
+  subtotalMinor      Int           @map("subtotal_minor")
+  discountMinor      Int           @map("discount_minor")
+  shippingMinor      Int           @map("shipping_minor")
+  taxMinor           Int           @map("tax_minor")
+  totalMinor         Int           @map("total_minor")
+  deliveryAddress    Json          @map("delivery_address")
+  billingAddress     Json          @map("billing_address")
+  expiresAt          DateTime      @map("expires_at")
+  createdAt          DateTime      @default(now()) @map("created_at")
+  updatedAt          DateTime      @updatedAt @map("updated_at")
+  customer           Customer      @relation(fields: [customerId], references: [id])
+  lines              OrderLine[]
+  coupons            OrderCoupon[]
+  couponOrders       CouponOrder[]
+  events             OrderEvent[]
+  payments           PaymentAttempt[]
+  refund             Refund?
+  notifications      Notification[]
+
+  @@index([status, expiresAt])
+  @@index([email])
+  @@index([customerId, createdAt])
+  @@map("orders")
+}
+
+model OrderLine {
+  id                String    @id @default(uuid())
+  orderId           String    @map("order_id")
+  productId         String    @map("product_id")
+  name              String
+  category          Category?
+  quantity          Int
+  unitNetMinor      Int       @map("unit_net_minor")
+  unitPriceMinor    Int       @map("unit_price_minor")
+  lineAmountMinor   Int       @map("line_amount_minor")
+  discountMinor     Int       @map("discount_minor")
+  backorderQuantity Int       @default(0) @map("backorder_quantity")
+  order             Order     @relation(fields: [orderId], references: [id], onDelete: Cascade)
+
+  @@index([orderId])
+  @@map("order_lines")
+}
+
+/// Snapshot of the coupons applied to the order at placement.
+model OrderCoupon {
+  id                 String    @id @default(uuid())
+  orderId            String    @map("order_id")
+  couponId           String    @map("coupon_id")
+  code               String
+  discountPercentage Int       @map("discount_percentage")
+  category           Category?
+  discountMinor      Int       @map("discount_minor")
+  order              Order     @relation(fields: [orderId], references: [id], onDelete: Cascade)
+
+  @@unique([orderId, couponId])
+  @@map("order_coupons")
+}
+
+model OrderEvent {
+  id        String   @id @default(uuid())
+  orderId   String   @map("order_id")
+  type      String
+  message   String
+  data      Json?
+  createdAt DateTime @default(now()) @map("created_at")
+  order     Order    @relation(fields: [orderId], references: [id], onDelete: Cascade)
+
+  @@index([orderId, createdAt])
+  @@map("order_events")
+}
+
+/// Only the outcome, time and simulated provider reference are stored. Never card data.
+model PaymentAttempt {
+  id             String         @id @default(uuid())
+  orderId        String         @map("order_id")
+  idempotencyKey String         @unique @map("idempotency_key")
+  outcome        PaymentOutcome
+  providerRef    String         @map("provider_ref")
+  createdAt      DateTime       @default(now()) @map("created_at")
+  order          Order          @relation(fields: [orderId], references: [id], onDelete: Cascade)
+
+  @@index([orderId])
+  @@map("payment_attempts")
+}
+
+model Refund {
+  id            String        @id @default(uuid())
+  orderId       String        @unique @map("order_id") /// full refund, at most once
+  reason        RefundReason
+  note          String?
+  restockStatus RestockStatus @map("restock_status")
+  providerRef   String?       @map("provider_ref")
+  requestedAt   DateTime      @default(now()) @map("requested_at")
+  completedAt   DateTime?     @map("completed_at")
+  order         Order         @relation(fields: [orderId], references: [id], onDelete: Cascade)
+
+  @@map("refunds")
+}
+
+model Notification {
+  id        String             @id @default(uuid())
+  orderId   String             @map("order_id")
+  type      NotificationType
+  to        String
+  status    NotificationStatus @default(pending)
+  attempts  Int                @default(0)
+  lastError String?            @map("last_error")
+  sentAt    DateTime?          @map("sent_at")
+  createdAt DateTime           @default(now()) @map("created_at")
+  updatedAt DateTime           @updatedAt @map("updated_at")
+  order     Order              @relation(fields: [orderId], references: [id], onDelete: Cascade)
+
+  @@index([orderId])
+  @@map("notifications")
+}
+
+/// Transactional outbox. Rows are written in the same transaction as the state change
+/// and relayed to BullMQ by the worker (jobId = outbox id).
+model OutboxEvent {
+  id          String    @id @default(uuid())
+  type        String
+  payload     Json
+  /// Job should not run before this time (delayed jobs, e.g. order expiry).
+  runAt       DateTime  @default(now()) @map("run_at")
+  createdAt   DateTime  @default(now()) @map("created_at")
+  publishedAt DateTime? @map("published_at")
+
+  @@index([publishedAt, createdAt])
+  @@map("outbox_events")
+}

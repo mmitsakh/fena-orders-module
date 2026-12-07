@@ -1,0 +1,80 @@
+{
+  "_comment": "customers and products follow the brief's data structures (section 6). Extensions: customer addresses, coupon isMultiUse/start/end (relative to seeding time or ISO dates), shop-wide coupons below, tax profiles, delivery methods and settings.",
+  "settings": { "maxCouponsPerOrder": 1 },
+  "taxProfiles": [
+    { "country": "GB", "rateBps": 2000, "taxationType": "GROSS" },
+    { "country": "IE", "rateBps": 2300, "taxationType": "GROSS" }
+  ],
+  "deliveryMethods": [
+    { "id": "standard", "name": "Standard (3-5 days)", "priceList": { "gbpMinor": 0, "eurMinor": 0 }, "sortOrder": 1 },
+    { "id": "express", "name": "Express (next day)", "priceList": { "gbpMinor": 599, "eurMinor": 699 }, "sortOrder": 2 }
+  ],
+  "customers": [
+    {
+      "id": "00000000-0000-4000-8000-000000000001",
+      "name": "Alex Example",
+      "email": "alex@example.com",
+      "deliveryCountry": "GB",
+      "orderCurrency": "GBP",
+      "completedOrdersCount": 0,
+      "abandonedOrdersCount": 0,
+      "discountCoupons": [
+        { "code": "ALEX25", "expired": false, "discountPercentage": 25, "category": null, "isMultiUse": false, "start": "-30d", "end": "+365d" }
+      ],
+      "addresses": [
+        { "id": "00000000-0000-4000-8000-0000000000a1", "firstName": "Alex", "lastName": "Example", "line1": "1 Sample Street", "line2": "Flat 2", "city": "London", "postcode": "SW1A 1AA", "country": "GB", "phone": "+44 20 7946 0000", "isBilling": true },
+        { "id": "00000000-0000-4000-8000-0000000000a2", "firstName": "Alex", "lastName": "Example", "line1": "99 Office Park", "line2": null, "city": "Manchester", "postcode": "M1 1AA", "country": "GB", "phone": "+44 161 496 0000", "isBilling": false }
+      ]
+    },
+    {
+      "id": "00000000-0000-4000-8000-000000000002",
+      "name": "Bea Sample",
+      "email": "bea@example.com",
+      "deliveryCountry": "IE",
+      "orderCurrency": "EUR",
+      "completedOrdersCount": 0,
+      "abandonedOrdersCount": 0,
+      "discountCoupons": [
+        { "code": "BEA5", "expired": false, "discountPercentage": 5, "category": null, "isMultiUse": true, "start": "-30d", "end": "+365d" }
+      ],
+      "addresses": [
+        { "id": "00000000-0000-4000-8000-0000000000b1", "firstName": "Bea", "lastName": "Sample", "line1": "12 Test Lane", "line2": null, "city": "Dublin", "postcode": "D02 X285", "country": "IE", "phone": "+353 1 555 0100", "isBilling": false }
+      ]
+    },
+    {
+      "id": "00000000-0000-4000-8000-000000000003",
+      "name": "Chris Demo",
+      "email": "chris@example.com",
+      "deliveryCountry": "GB",
+      "orderCurrency": "EUR",
+      "completedOrdersCount": 0,
+      "abandonedOrdersCount": 0,
+      "discountCoupons": [
+        { "code": "CHRIS50", "expired": true, "discountPercentage": 50, "category": "electronics" }
+      ],
+      "addresses": []
+    }
+  ],
+  "products": [
+    { "id": "sofa-oslo", "name": "Oslo 3-seat sofa", "shortDescription": "Deep-seated sofa in oatmeal weave.", "category": "furniture", "inStock": 12, "allowSellingWhenOutOfStock": false, "priceList": { "gbpMinor": 74900, "eurMinor": 86900 } },
+    { "id": "table-oak", "name": "Oak dining table", "shortDescription": "Solid oak, seats six.", "category": "furniture", "inStock": 5, "allowSellingWhenOutOfStock": false, "priceList": { "gbpMinor": 54999, "eurMinor": 63999 } },
+    { "id": "chair-bistro", "name": "Bistro chair", "shortDescription": "Stackable steel chair.", "category": "furniture", "inStock": 40, "allowSellingWhenOutOfStock": false, "priceList": { "gbpMinor": 4999, "eurMinor": 5799 } },
+    { "id": "lamp-arc", "name": "Arc floor lamp", "shortDescription": "Last one in stock.", "category": "furniture", "inStock": 1, "allowSellingWhenOutOfStock": false, "priceList": { "gbpMinor": 12900, "eurMinor": 14900 } },
+    { "id": "shelf-made-to-order", "name": "Made-to-order bookshelf", "shortDescription": "Built when you order (backorder allowed).", "category": "furniture", "inStock": 0, "allowSellingWhenOutOfStock": true, "priceList": { "gbpMinor": 32900, "eurMinor": 37900 } },
+    { "id": "headphones-nc", "name": "Noise-cancelling headphones", "shortDescription": "40h battery, USB-C.", "category": "electronics", "inStock": 25, "allowSellingWhenOutOfStock": false, "priceList": { "gbpMinor": 19999, "eurMinor": 22999 } },
+    { "id": "speaker-mini", "name": "Mini Bluetooth speaker", "shortDescription": "Pocket-sized, splash proof.", "category": "electronics", "inStock": 60, "allowSellingWhenOutOfStock": false, "priceList": { "gbpMinor": 3333, "eurMinor": 3899 } },
+    { "id": "tv-55", "name": "55\" 4K TV", "shortDescription": "UK-only model (no EUR price).", "category": "electronics", "inStock": 8, "allowSellingWhenOutOfStock": false, "priceList": { "gbpMinor": 49900 } },
+    { "id": "charger-eu", "name": "EU wall charger", "shortDescription": "Ireland-only model (no GBP price).", "category": "electronics", "inStock": 30, "allowSellingWhenOutOfStock": false, "priceList": { "eurMinor": 2499 } },
+    { "id": "console-retro", "name": "Retro games console", "shortDescription": "Sold out, no backorders.", "category": "electronics", "inStock": 0, "allowSellingWhenOutOfStock": false, "priceList": { "gbpMinor": 8999, "eurMinor": 9999 } },
+    { "id": "gift-card-sleeve", "name": "Gift wrap", "shortDescription": "Uncategorised add-on.", "category": null, "inStock": 500, "allowSellingWhenOutOfStock": true, "priceList": { "gbpMinor": 499, "eurMinor": 599 } },
+    { "id": "candle-cedar", "name": "Cedar candle", "shortDescription": "Uncategorised, 40h burn.", "category": null, "inStock": 100, "allowSellingWhenOutOfStock": false, "priceList": { "gbpMinor": 1850, "eurMinor": 2150 } }
+  ],
+  "coupons": [
+    { "code": "WELCOME10", "discountPercentage": 10, "category": null, "isMultiUse": true, "isActive": true, "start": "-30d", "end": "+365d" },
+    { "code": "FURNITURE20", "discountPercentage": 20, "category": "furniture", "isMultiUse": true, "isActive": true, "start": "-30d", "end": "+365d" },
+    { "code": "TECH15", "discountPercentage": 15, "category": "electronics", "isMultiUse": false, "isActive": true, "start": "-30d", "end": "+365d" },
+    { "code": "OLD30", "discountPercentage": 30, "category": null, "isMultiUse": true, "isActive": true, "start": "-60d", "end": "-1d" },
+    { "code": "SOON40", "discountPercentage": 40, "category": null, "isMultiUse": true, "isActive": true, "start": "+7d", "end": "+30d" },
+    { "code": "SHORT5", "discountPercentage": 5, "category": null, "isMultiUse": true, "isActive": true, "start": "-1d", "end": "+15m" }
+  ]
+}
